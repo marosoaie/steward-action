@@ -246,10 +246,10 @@ The Action builds the Dangerfile from scratch on every run, and caches
 nothing between runs. The template's rules build in about half a minute
 on an Ubuntu runner; rules that build swift-syntax take about two
 minutes. A build restored from a cache is code the job runs with its
-token, and a pull request's own runs can write the cache it would come
-from, so don't cache the package's `.build` in the Steward job either.
-Commit `Package.resolved`: it pins the Steward revision the rules run
-with.
+token, and a pull request's own runs can write that cache, so a later
+run could execute a build its own commit's source didn't produce. Don't
+cache the package's `.build` in the Steward job either. Commit
+`Package.resolved`: it pins the Steward revision the rules run with.
 
 ## Development
 
