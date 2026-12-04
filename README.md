@@ -48,8 +48,8 @@ as the template has them, it needs no `with:`. The Action:
 3. Trusts the workspace for git (`safe.directory`), which a container job
    needs.
 4. Fetches the history Steward needs (see [History](#history)).
-5. Restores the package's `.build` from the cache, builds the executable,
-   and saves the build when the cache didn't have it.
+5. Builds the executable, from scratch on every run (see
+   [Building](#building)).
 6. Runs it with `swift run`. Steward posts or updates the summary comment,
    writes the job summary, and exits with 1 when a rule finds a failure,
    which fails the step.
@@ -240,16 +240,16 @@ steps:
     if: ${{ !cancelled() }}
 ```
 
-## Caching
+## Building
 
-The package's `.build` is cached under a key made of the runner's OS and
-architecture, a hash of the toolchain's version, the OS release and the
-workspace's path, and a hash of `Package.resolved`. Commit
-`Package.resolved`: it pins the Steward revision the rules run with, and
-the cache follows it. A key that misses restores the newest build for the
-same toolchain, and SwiftPM rebuilds what changed. GitHub scopes a pull
-request's caches to that pull request, so each pull request's first run
-builds from scratch, or from a cache saved on its base branch.
+The Action builds the Dangerfile from scratch on every run, and caches
+nothing between runs. The template's rules build in about half a minute
+on an Ubuntu runner; rules that build swift-syntax take about two
+minutes. A build restored from a cache is code the job runs with its
+token, and a pull request's own runs can write that cache, so a later
+run could execute a build its own commit's source didn't produce. Don't
+cache the package's `.build` in the Steward job either. Commit
+`Package.resolved`: it pins the Steward revision the rules run with.
 
 ## Development
 

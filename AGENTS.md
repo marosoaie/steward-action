@@ -2,9 +2,9 @@
 
 The composite GitHub Action that runs a
 [Steward](https://github.com/marosoaie/swift-steward) Dangerfile on a pull
-request. It's glue: Swift, `safe.directory`, the history, the build cache,
-and `swift run`. Steward itself, and what the Action must provide for it,
-are designed in swift-steward's
+request. It's glue: Swift, `safe.directory`, the history, and
+`swift run`. Steward itself, and what the Action must provide for it, are
+designed in swift-steward's
 [docs/danger.md](https://github.com/marosoaie/swift-steward/blob/main/docs/danger.md)
 (sections 3, 5, 6 and 8). Follow swift-steward's
 [AGENTS.md](https://github.com/marosoaie/swift-steward/blob/main/AGENTS.md)
@@ -28,7 +28,7 @@ binaries or Git LFS, and the maintainer choosing versions.
 ## Rules
 
 - **Pin every action by full commit SHA**, with its version in a comment
-  (`uses: actions/cache/restore@<sha> # v6.1.0`), in `action.yml` and the
+  (`uses: actions/checkout@<sha> # v7.0.1`), in `action.yml` and the
   workflows. The fixture Dangerfile fails a pull request that doesn't.
   Dependabot proposes new pins monthly, in one pull request.
 - **Inputs reach scripts through `env:`**, never as `${{ }}` inside a
