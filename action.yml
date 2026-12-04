@@ -61,7 +61,6 @@ runs:
         exit 2
 
     - name: Set up Swift
-      id: swift
       shell: bash
       run: '"$GITHUB_ACTION_PATH/scripts/setup-swift.sh"'
       env:
@@ -79,14 +78,6 @@ runs:
         BASE: ${{ github.event.pull_request.base.sha }}
         HEAD: ${{ github.event.pull_request.head.sha }}
 
-    - name: Restore the Dangerfile's build
-      id: cache
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ inputs.package-path }}/.build
-        key: steward-${{ runner.os }}-${{ runner.arch }}-${{ steps.swift.outputs.key }}-${{ hashFiles(format('{0}/Package.resolved', inputs.package-path)) }}
-        restore-keys: steward-${{ runner.os }}-${{ runner.arch }}-${{ steps.swift.outputs.key }}-
-
     - name: Build the Dangerfile
       id: build
       shell: bash
@@ -95,15 +86,6 @@ runs:
       env:
         PACKAGE_PATH: ${{ inputs.package-path }}
         PRODUCT: ${{ inputs.product }}
-
-    # Saved here, not by actions/cache's post step, which skips a job that
-    # failed, as it does whenever the rules find a failure.
-    - name: Save the Dangerfile's build
-      if: steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ inputs.package-path }}/.build
-        key: ${{ steps.cache.outputs.cache-primary-key }}
 
     - name: Run the Dangerfile
       id: run

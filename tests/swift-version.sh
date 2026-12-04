@@ -20,7 +20,7 @@ failures=0
 # output.
 check() {
     local version=$1 expected=$2 output
-    if output=$(PATH="$bin:$PATH" SWIFT_VERSION=$version GITHUB_OUTPUT=/dev/null "$root/scripts/setup-swift.sh" 2>&1); then
+    if output=$(PATH="$bin:$PATH" SWIFT_VERSION=$version "$root/scripts/setup-swift.sh" 2>&1); then
         echo "FAIL \"$version\": succeeded"
         failures=$((failures + 1))
     elif [[ $output != *"$expected"* ]]; then

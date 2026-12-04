@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Puts a Swift toolchain on PATH, and writes `key`, a hash of the build's
-# environment for the build cache's key, to GITHUB_OUTPUT.
+# Puts a Swift toolchain on PATH.
 #
 # On Linux, SWIFT_VERSION (such as 6.2 or 6.2.1) is installed with swiftly,
 # swift.org's installer, unless the runner's Swift is that version already.
@@ -107,14 +106,4 @@ esac
 
 has_swift || fail "There's no Swift ${version:-toolchain} on PATH."
 
-# What a build directory depends on besides the package: the toolchain, the
-# OS release, such as a container's rather than the runner's, and the
-# workspace's path, which SwiftPM records in it.
-environment() {
-    swift --version 2>&1
-    if [ -f /etc/os-release ]; then cat /etc/os-release; else sw_vers; fi
-    echo "$GITHUB_WORKSPACE"
-}
-
 swift --version
-echo "key=$(environment | git hash-object --stdin | cut -c1-16)" >>"$GITHUB_OUTPUT"
