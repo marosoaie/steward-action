@@ -6,9 +6,9 @@
 # every run, so a second run in the job never uploads the first one's.
 # Then writes `started`, the time it starts the product in seconds since
 # the epoch, and once it's done, `status`, its exit status, which tells a
-# run that reported (0 or 1) from one that ended first. From 129 up, a
-# signal's, it prints an error asking for a crash to be reported, as the
-# summary comment does, so that runs that post none ask too.
+# run that reported (0 or 1) from one that ended first. From 129 up, as
+# for a signal, it prints an error asking for a crash to be reported, as
+# the summary comment does, so that runs that post none ask too.
 set -euo pipefail
 
 arguments=()

@@ -136,6 +136,9 @@ jobs:
           two=0
           exited=$(STOP=2 scripts/run.sh) || two=$?
           echo "crash: status $crash (expected 129 or more); 2: status $two (expected 2)"
+          # With the commands' `::` broken, so the log shows them as text.
+          echo "crash's output: ${crashed//::/: :}"
+          echo "2's output: ${exited//::/: :}"
           test "$crash" -ge 129
           grep -q '^::error title=Steward::.*A crash is a bug in Steward' <<<"$crashed"
           test "$two" = 2
