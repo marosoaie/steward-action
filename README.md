@@ -116,6 +116,13 @@ The reason is one of:
 - the Dangerfile exited with status *n*, for any other status
 - the Action stopped before the Dangerfile ran
 
+When a signal stopped it, the comment also asks for the crash, a bug in
+Steward, to be reported privately, with the commit, through
+**Report a vulnerability** on
+[swift-steward's **Security** tab](https://github.com/marosoaie/swift-steward/security).
+For any status from 129 up, the run's log has an error asking the same,
+so a run that posts no comment asks too.
+
 It finds the comment as Steward does, by `summary-author` and the hidden
 first line, and keeps that line, so the next run that reports updates the
 same comment. With no summary comment yet, it posts one. It writes
@@ -275,10 +282,12 @@ input documented here.
   the Action in a `swift:6.2` container, on macOS, with Swift 6.2 from
   swiftly, and with a token that can't post, with and without
   `fail-on-post-error`. In the container, on macOS and with that token, it
-  also runs a Dangerfile that crashes and checks that the step fails; in
-  the container and with that token, it runs the script that replaces the
-  comment directly and checks that it only warns, and, with that token,
-  that for a head that moved on it writes nothing.
+  also runs a Dangerfile that crashes and checks that the step fails; on
+  macOS, it then runs `scripts/run.sh` itself and checks that it asks for
+  a report after a crash and not after a 2; in the container and with that
+  token, it runs the script that replaces the comment directly and checks
+  that it only warns, and, with that token, that for a head that moved on
+  it writes nothing.
 
 [AGENTS.md](AGENTS.md) has the conventions, and [SECURITY.md](SECURITY.md)
 what the Action guarantees and how to report a vulnerability.

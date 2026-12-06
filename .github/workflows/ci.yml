@@ -125,10 +125,28 @@ jobs:
           package-path: tests/unfinished
           product: Stops
           report-artifact: steward-report-macos-crash
-      - name: Check that the crash failed the step
-        run: test "$CRASH" = failure
+      # Then run.sh again, on the build the crash's run left, with its
+      # output kept, so its error isn't an annotation: a crash asks for a
+      # report, and Steward's 2 doesn't.
+      - name: Check that the crash failed the step, and run.sh's error
+        run: |
+          test "$CRASH" = failure
+          crash=0
+          crashed=$(STOP=crash scripts/run.sh) || crash=$?
+          two=0
+          exited=$(STOP=2 scripts/run.sh) || two=$?
+          echo "crash: status $crash (expected 129 or more); 2: status $two (expected 2)"
+          test "$crash" -ge 129
+          grep -q '^::error title=Steward::.*A crash is a bug in Steward' <<<"$crashed"
+          test "$two" = 2
+          test -z "$exited"
         env:
           CRASH: ${{ steps.crash.outcome }}
+          PACKAGE_PATH: tests/unfinished
+          PRODUCT: Stops
+          REPORT_ARTIFACT: ''
+          FAIL_ON_POST_ERROR: 'false'
+          SUMMARY_AUTHOR: ''
 
   swiftly:
     # swift.org builds Swift 6.2 for Ubuntu 24.04 but not for ubuntu-latest's 26.04.

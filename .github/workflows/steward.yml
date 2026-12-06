@@ -128,7 +128,8 @@ jobs:
         id: crashed
         run: |
           test "$OUTCOME" = failure
-          tests/comments.sh says "Steward didn't finish** on ${COMMIT:0:7}:" "the Dangerfile was stopped by SIG"
+          tests/comments.sh says "Steward didn't finish** on ${COMMIT:0:7}:" "the Dangerfile was stopped by SIG" \
+            "A crash is a bug in Steward: please report it privately"
         env:
           OUTCOME: ${{ steps.crash.outcome }}
       # The next run takes its Dangerfile's start on GitHub's clock, which

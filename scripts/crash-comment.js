@@ -36,26 +36,34 @@ const formats = {
   GITHUB_RUN_ID: /^[0-9]+$/
 }
 
-// Why the run didn't report, as the end of a sentence.
+// Asks for a crash to be reported, by the route swift-steward's SECURITY.md
+// gives, since it's a bug in Steward.
+const report = `
+A crash is a bug in Steward: please report it privately, with this commit, by choosing **Report a vulnerability** on [swift-steward's **Security** tab](https://github.com/marosoaie/swift-steward/security); the pull request's changed files may be needed to reproduce it.
+`
+
+// Why the run didn't report, as the end of a sentence, and for a signal,
+// a paragraph asking for a report.
 function reason (build, status) {
-  if (build === 'failure') return "the Dangerfile didn't build"
-  if (!/^[0-9]+$/.test(status)) return 'the Action stopped before the Dangerfile ran'
+  if (build === 'failure') return ["the Dangerfile didn't build"]
+  if (!/^[0-9]+$/.test(status)) return ['the Action stopped before the Dangerfile ran']
   const code = Number(status)
-  if (code === 2) return "the Dangerfile exited with status 2, Steward's for a run it couldn't complete"
+  if (code === 2) return ["the Dangerfile exited with status 2, Steward's for a run it couldn't complete"]
   // A shell reports a process a signal stopped as 128 plus its number.
   const signal = Object.keys(os.constants.signals).find(name => os.constants.signals[name] === code - 128)
-  if (signal) return `the Dangerfile was stopped by ${signal} (status ${code})`
-  return `the Dangerfile exited with status ${code}`
+  if (signal) return [`the Dangerfile was stopped by ${signal} (status ${code})`, report]
+  return [`the Dangerfile exited with status ${code}`]
 }
 
 // The text after the marker line, which only the commit and the run vary.
 function text (env) {
   const commit = env.HEAD.toLowerCase().slice(0, 7)
   const run = `${env.GITHUB_SERVER_URL.replace(/\/$/, '')}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
-  return `**Steward didn't finish** on ${commit}: ${reason(env.BUILD, env.STATUS ?? '')}.
+  const [why, ask = ''] = reason(env.BUILD, env.STATUS ?? '')
+  return `**Steward didn't finish** on ${commit}: ${why}.
 
 This commit hasn't been checked. The [workflow run](${run}) has the log.
-`
+${ask}`
 }
 
 // Whether `comment` is a summary comment by `author`: Steward compares the

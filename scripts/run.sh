@@ -6,7 +6,9 @@
 # every run, so a second run in the job never uploads the first one's.
 # Then writes `started`, the time it starts the product in seconds since
 # the epoch, and once it's done, `status`, its exit status, which tells a
-# run that reported (0 or 1) from one that ended first.
+# run that reported (0 or 1) from one that ended first. From 129 up, a
+# signal's, it prints an error asking for a crash to be reported, as the
+# summary comment does, so that runs that post none ask too.
 set -euo pipefail
 
 arguments=()
@@ -38,4 +40,10 @@ status=0
 # The `+` form: bash 3.2, macOS's own, calls an empty array unbound.
 swift run --skip-build --package-path "$PACKAGE_PATH" "$PRODUCT" ${arguments[@]+"${arguments[@]}"} || status=$?
 echo "status=$status" >>"$GITHUB_OUTPUT"
+if [ "$status" -ge 129 ]; then
+    echo "::error title=Steward::The Dangerfile ended with status $status. A crash is a bug in Steward: please \
+report it privately, with the commit, by choosing Report a vulnerability on swift-steward's Security tab, \
+https://github.com/marosoaie/swift-steward/security; the pull request's changed files may be needed to \
+reproduce it."
+fi
 exit "$status"
