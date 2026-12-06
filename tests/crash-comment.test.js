@@ -83,23 +83,31 @@ This commit hasn't been checked. The [workflow run](https://github.com/o/r/actio
 `)
 })
 
-test('the text says how the Dangerfile ended', async t => {
+test('the text says how the Dangerfile ended, and for a signal, asks for a report', async t => {
   const sigill = os.constants.signals.SIGILL + 128
+  const sigtrap = os.constants.signals.SIGTRAP + 128
+  const report = `
+A crash is a bug in Steward: please report it privately, with this commit, by choosing **Report a vulnerability** on [swift-steward's **Security** tab](https://github.com/marosoaie/swift-steward/security); the pull request's changed files may be needed to reproduce it.
+`
   const cases = [
     [{ BUILD: 'failure', STATUS: '', STARTED: '' }, "the Dangerfile didn't build."],
     [{ BUILD: 'skipped', STATUS: '', STARTED: '' }, 'the Action stopped before the Dangerfile ran.'],
     [{ STATUS: '2' }, "the Dangerfile exited with status 2, Steward's for a run it couldn't complete."],
-    [{ STATUS: `${sigill}` }, `the Dangerfile was stopped by SIGILL (status ${sigill}).`],
+    [{ STATUS: `${sigill}` }, `the Dangerfile was stopped by SIGILL (status ${sigill}).`, report],
+    [{ STATUS: `${sigtrap}` }, `the Dangerfile was stopped by SIGTRAP (status ${sigtrap}).`, report],
     [{ STATUS: '3' }, 'the Dangerfile exited with status 3.'],
     [{ STATUS: '128' }, 'the Dangerfile exited with status 128.'],
+    [{ STATUS: '255' }, 'the Dangerfile exited with status 255.'],
     [{ STATUS: '2; rm -rf /' }, 'the Action stopped before the Dangerfile ran.']
   ]
-  for (const [overrides, sentence] of cases) {
+  for (const [overrides, sentence, ask = ''] of cases) {
     await t.test(JSON.stringify(overrides), async () => {
       const { writes } = await run(overrides, fake())
-      const line = writes[0].params.body.split('\n')[1]
+      const body = writes[0].params.body
+      const line = body.split('\n')[1]
       assert.match(line, /^\*\*Steward didn't finish\*\* on c0ffee0: /)
       assert.ok(line.endsWith(sentence), line)
+      assert.ok(body.endsWith(`has the log.\n${ask}`), body)
     })
   }
 })
