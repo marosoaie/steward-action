@@ -30,7 +30,7 @@ if [ -n "$SUMMARY_AUTHOR" ]; then
 elif [ -n "${GITHUB_TOKEN:-}" ] && [ "$DEFAULT_TOKEN" != true ]; then
     echo "::warning title=Steward::The token isn't the workflow's own, so set summary-author to the login \
 it posts as. Without it, Steward looks for summaries and review comments by github-actions[bot], finds none, \
-and posts them again on every run."
+and posts the summary again on every run, and, from Steward 0.5.1 on, no review comments."
 fi
 
 echo "started=$(date -u +%s)" >>"$GITHUB_OUTPUT"
