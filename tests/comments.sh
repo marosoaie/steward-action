@@ -26,8 +26,8 @@
 #       Steward didn't finish nor what `touch` planted.
 #   comments.sh review-comment
 #       Checks that Steward left one review comment, that it's on COMMIT,
-#       and that it's at the line its text names, as the Dangerfile
-#       `OneReviewComment` posts it.
+#       and that it's at the line its text names in a code span, as the
+#       Dangerfile `OneReviewComment` posts it.
 #   comments.sh no-review-comments
 #       Checks that Steward left no review comment.
 #
@@ -77,6 +77,14 @@ stewards() {
 
 summaries() {
     stewards issues
+}
+
+# $1 as a workflow command's message: `%`, CR and LF percent-encoded, so
+# text from the API, such as a path, can't end the command or start another.
+command_message() {
+    local text=${1//%/%25}
+    text=${text//$'\r'/%0D}
+    printf '%s' "${text//$'\n'/%0A}"
 }
 
 case $1 in
@@ -169,8 +177,8 @@ review-comment)
     expect "Steward's review comments" 1 "$(($(wc -l <"$list")))"
     expect "The review comment's commit" "$COMMIT" "$(jq -r .commit_id <"$list")"
     place=$(jq -r '"\(.path):\(.line)"' <"$list")
-    if [[ $(jq -r .body <"$list") != *"at $place."* ]]; then
-        echo "::error::The review comment at $place doesn't name that line."
+    if [[ $(jq -r .body <"$list") != *"at \`$place\`."* ]]; then
+        echo "::error::The review comment at $(command_message "$place") doesn't name that line."
         exit 1
     fi
     ;;

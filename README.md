@@ -79,8 +79,11 @@ The output `report` is the report's path, empty when `report-artifact` is.
 installation token as `token`, set `summary-author` to the account it
 posts as (a user's login, or `<app-slug>[bot]` for an app). Steward only
 updates the summaries and review comments that account wrote, so without
-it, it finds none and posts them again on every run; the Action warns
-when `token` isn't the workflow's and `summary-author` is empty.
+it, it finds none and posts the summary again on every run. Steward 0.5.1
+or later then warns, naming the account to set, and posts no review
+comments, which it would post again too; with `fail-on-post-error: true`,
+that fails the step. The Action warns too when `token` isn't the
+workflow's and `summary-author` is empty.
 
 **The token is visible to the pull request's code.** The step that runs
 the Dangerfile, which is the pull request's code, gets `token` in its
@@ -117,9 +120,9 @@ every finding either way. The workflow needs nothing more:
 `summary-author` names the account whose review comments Steward keeps
 too. A pull request from a fork gets none, as it gets no summary comment.
 Steward's
-[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.5.0/docs/quickstart.md#2-write-the-rules)
+[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.5.1/docs/quickstart.md#2-write-the-rules)
 shows the opt-in, and its
-[design, section 9](https://github.com/marosoaie/swift-steward/blob/v0.5.0/docs/danger.md#9-review-comments-step-54)
+[design, section 9](https://github.com/marosoaie/swift-steward/blob/v0.5.1/docs/danger.md#9-review-comments-step-54)
 has the rest.
 
 ## When the Dangerfile doesn't finish

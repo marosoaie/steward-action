@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/marosoaie/swift-steward.git",
       "state" : {
-        "revision" : "a88dc73b03917c36da1b54591134fca37e1c24e1",
-        "version" : "0.5.0"
+        "revision" : "66b2af605e2b9cad42d51fb397fafc6789e2e3aa",
+        "version" : "0.5.1"
       }
     }
   ],

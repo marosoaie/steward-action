@@ -2,8 +2,8 @@ import Steward
 
 /// A Dangerfile with one rule that opts in to review comments, for the
 /// Steward workflow's check of them: a message on the first line the pull
-/// request adds, which names that line, so the check can tell that the
-/// comment is where its finding is.
+/// request adds, which names that line as a code span, as Steward shows a
+/// place, so the check can tell that the comment is where its finding is.
 @main
 struct OneReviewComment: Dangerfile {
     static var rules: [Rule] {
@@ -17,7 +17,7 @@ struct OneReviewComment: Dangerfile {
             guard let first = added.first else { return [] }
             return [
                 .message(
-                    "The pull request's first added line, at \(first.path):\(first.line).",
+                    "The pull request's first added line, at \(Markdown.codeSpan("\(first.path):\(first.line)")).",
                     at: Location(path: first.path, line: first.line)
                 ),
             ]
