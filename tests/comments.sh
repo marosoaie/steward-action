@@ -178,8 +178,9 @@ review-comment)
     expect "The review comment's commit" "$COMMIT" "$(jq -r .commit_id <"$list")"
     place=$(jq -r '"\(.path):\(.line)"' <"$list")
     # codeSpan's spelling for most paths: one backtick each side, no
-    # padding. A path with a backtick, or a leading or trailing space, gets
-    # more, so this check fails though the comment is right.
+    # padding. A backtick in the path makes the fence longer, a leading
+    # space pads it, and a line break becomes a space, so for those this
+    # check fails though the comment is right.
     if [[ $(jq -r .body <"$list") != *"at \`$place\`."* ]]; then
         echo "::error::The review comment at $(command_message "$place") doesn't name that line."
         exit 1
