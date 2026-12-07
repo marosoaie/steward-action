@@ -81,9 +81,10 @@ posts as (a user's login, or `<app-slug>[bot]` for an app). Steward only
 updates the summaries and review comments that account wrote, so without
 it, it finds none and posts the summary again on every run. Steward 0.5.1
 or later then warns, naming the account to set, and posts no review
-comments, which it would post again too; with `fail-on-post-error: true`,
-that fails the step. The Action warns too when `token` isn't the
-workflow's and `summary-author` is empty.
+comments, which it would post again too. With `fail-on-post-error: true`
+the step then fails, whether or not the Dangerfile asks for review
+comments. The Action warns too when `token` isn't the workflow's and
+`summary-author` is empty.
 
 **The token is visible to the pull request's code.** The step that runs
 the Dangerfile, which is the pull request's code, gets `token` in its

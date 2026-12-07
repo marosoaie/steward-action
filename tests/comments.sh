@@ -55,7 +55,7 @@ expect() {
     local what=$1 expected=$2 status=$3
     echo "$what: $status"
     if [ "$status" != "$expected" ]; then
-        echo "::error::$what answered $status, not $expected: $(cat "$response")"
+        echo "::error::$what answered $status, not $expected: $(command_message "$(cat "$response")")"
         exit 1
     fi
 }
@@ -177,6 +177,9 @@ review-comment)
     expect "Steward's review comments" 1 "$(($(wc -l <"$list")))"
     expect "The review comment's commit" "$COMMIT" "$(jq -r .commit_id <"$list")"
     place=$(jq -r '"\(.path):\(.line)"' <"$list")
+    # codeSpan's spelling for most paths: one backtick each side, no
+    # padding. A path with a backtick, or a leading or trailing space, gets
+    # more, so this check fails though the comment is right.
     if [[ $(jq -r .body <"$list") != *"at \`$place\`."* ]]; then
         echo "::error::The review comment at $(command_message "$place") doesn't name that line."
         exit 1
