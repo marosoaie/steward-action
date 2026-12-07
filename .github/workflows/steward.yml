@@ -201,3 +201,45 @@ jobs:
         env:
           ID: ${{ steps.crashed.outputs.id }}
           UPDATED: ${{ steps.planted.outputs.updated }}
+
+  # A finding that opts in gets a review comment on its line, and a run of
+  # a Dangerfile that doesn't opt in deletes it (swift-steward's
+  # docs/danger.md, section 9). It posts, so it runs as the permission
+  # checks do: with the label, on this repository's own pull requests, and
+  # after them. `OneReviewComment` puts a message on the pull request's
+  # first added line, so a labelled pull request that adds no line, or
+  # whose first added line GitHub's diff doesn't show, fails this job.
+  review-comments:
+    needs: unfinished
+    if: ${{ !cancelled() && contains(github.event.pull_request.labels.*.name, 'check-permissions') && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      PULL_REQUEST: ${{ github.event.pull_request.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Fails the step when the review comment can't be posted.
+      - uses: ./
+        with:
+          product: OneReviewComment
+          fail-on-post-error: true
+          report-artifact: steward-report-review-comment
+      - name: Check the review comment
+        run: tests/comments.sh review-comment
+
+      # Last whatever failed above, so the pull request keeps the real
+      # summary, and Steward deletes the review comment no finding asks for
+      # now. Fails when the pull request has failures, which this job
+      # doesn't check.
+      - if: ${{ !cancelled() }}
+        uses: ./
+        continue-on-error: true
+        with:
+          report-artifact: steward-report-review-comments-cleared
+      - name: Check that Steward deleted the review comment
+        if: ${{ !cancelled() }}
+        run: tests/comments.sh no-review-comments

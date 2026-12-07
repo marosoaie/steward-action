@@ -6,7 +6,7 @@ request. It's glue: Swift, `safe.directory`, the history, and
 `swift run`. Steward itself, and what the Action must provide for it, are
 designed in swift-steward's
 [docs/danger.md](https://github.com/marosoaie/swift-steward/blob/main/docs/danger.md)
-(sections 3, 5, 6 and 8). Follow swift-steward's
+(sections 3, 5, 6, 8 and 9). Follow swift-steward's
 [AGENTS.md](https://github.com/marosoaie/swift-steward/blob/main/AGENTS.md)
 for everything it covers that applies here: commit messages, oracles over
 hand-computed expectations, a regression test with every fix, no large
@@ -48,10 +48,11 @@ binaries or Git LFS, and the maintainer choosing versions.
   does; the fixture, `Dangerfile/`, depends on the same Steward minor
   release as swift-steward's template.
 - **Only one job per pull request posts at a time.** `steward.yml`'s
-  `steward` job owns the summary comment, and the label-gated
-  `pull-requests-write` check posts only after it, in the same run. Every
-  other run of the Action in CI uses `token: ''` or a read-only token, and
-  each has its own `report-artifact` name.
+  `steward` job owns the summary comment, and the label-gated jobs that
+  post (`pull-requests-write`, `unfinished`, `review-comments`) run one
+  after another after it, in the same run. Every other run of the Action
+  in CI uses `token: ''` or a read-only token, and each has its own
+  `report-artifact` name.
 
 ## Checks
 

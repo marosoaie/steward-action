@@ -2,9 +2,10 @@
 
 Runs a [Steward](https://github.com/marosoaie/swift-steward) Dangerfile on a
 pull request and posts what its rules find as one comment, kept up to date
-on every push. Steward is a pure-Swift Danger: the rules are Swift, in a
-`Dangerfile/` package beside your own, and there's no Node or separate
-binary. The [quickstart](https://github.com/marosoaie/swift-steward/blob/main/docs/quickstart.md)
+on every push, and as review comments on their lines where the rules opt
+in. Steward is a pure-Swift Danger: the rules are Swift, in a `Dangerfile/`
+package beside your own, and there's no Node or separate binary. The
+[quickstart](https://github.com/marosoaie/swift-steward/blob/main/docs/quickstart.md)
 sets up the package; this Action runs it.
 
 **Versions.** Pin an exact tag, as the usage below does, or a full commit
@@ -50,7 +51,8 @@ as the template has them, it needs no `with:`. The Action:
 4. Fetches the history Steward needs (see [History](#history)).
 5. Builds the executable, from scratch on every run (see
    [Building](#building)).
-6. Runs it with `swift run`. Steward posts or updates the summary comment,
+6. Runs it with `swift run`. Steward posts or updates the summary comment
+   and any review comments (see [Review comments](#review-comments)),
    writes the job summary, and exits with 1 when a rule finds a failure,
    which fails the step.
 7. Uploads Steward's JSON report as an artifact, which a summary too long
@@ -66,8 +68,8 @@ as the template has them, it needs no `with:`. The Action:
 | `package-path` | `Dangerfile` | The Dangerfile package's directory, relative to the repository's root |
 | `product` | `Dangerfile` | The package's executable product, which runs the rules |
 | `token` | `${{ github.token }}` | The token Steward posts with. Empty posts nothing, with a warning |
-| `summary-author` | Steward's, `github-actions[bot]` | The login the token posts as, whose summary comments Steward updates (`--summary-author`) |
-| `fail-on-post-error` | `false` | `true` fails the step when the summary can't be posted (`--fail-on-post-error`) |
+| `summary-author` | Steward's, `github-actions[bot]` | The login the token posts as, whose summary and review comments Steward updates (`--summary-author`) |
+| `fail-on-post-error` | `false` | `true` fails the step when the summary or the review comments can't be posted (`--fail-on-post-error`) |
 | `report-artifact` | `steward-report` | The name of the report's artifact; empty writes no report |
 | `swift-version` | runner's | On Linux, the Swift version to install with swiftly, such as `6.2` or `6.2.1`, unless the runner's Swift is that version already |
 
@@ -76,9 +78,9 @@ The output `report` is the report's path, empty when `report-artifact` is.
 **Another token.** With a personal access token or a GitHub App's
 installation token as `token`, set `summary-author` to the account it
 posts as (a user's login, or `<app-slug>[bot]` for an app). Steward only
-updates summaries that account wrote, so without it, it finds none and
-posts a new one on every run; the Action warns when `token` isn't the
-workflow's and `summary-author` is empty.
+updates the summaries and review comments that account wrote, so without
+it, it finds none and posts them again on every run; the Action warns
+when `token` isn't the workflow's and `summary-author` is empty.
 
 **The token is visible to the pull request's code.** The step that runs
 the Dangerfile, which is the pull request's code, gets `token` in its
@@ -92,6 +94,33 @@ has the rest.
 outage or a rate limit, Steward warns, and the findings alone decide the
 step's outcome; the job summary and the report have them either way.
 `fail-on-post-error: true` makes a failed post fail the step instead.
+
+## Review comments
+
+With Steward 0.5.0 or later, a Dangerfile can also have findings posted
+as review comments on their lines in Files changed, where people can
+reply to them. It opts in with `.postingReviewComments()` on a rule or a
+group of rules, or `.postingReviewComment()` on one finding:
+
+```swift
+static var rules: [Rule] {
+    Rule.diagnosticsOnChangedLines(in: [.swiftLint("swiftlint.log")])
+        .postingReviewComments()
+}
+```
+
+Only a finding on a line the pull request adds or rewrites gets one, at
+most 25 a run, normally in one review. Later runs edit and delete them
+as the findings change, and the summary comment and the annotations show
+every finding either way. The workflow needs nothing more:
+`pull-requests: write` covers review comments, and with another token,
+`summary-author` names the account whose review comments Steward keeps
+too. A pull request from a fork gets none, as it gets no summary comment.
+Steward's
+[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.5.0/docs/quickstart.md#2-write-the-rules)
+shows the opt-in, and its
+[design, section 9](https://github.com/marosoaie/swift-steward/blob/v0.5.0/docs/danger.md#9-review-comments-step-54)
+has the rest.
 
 ## When the Dangerfile doesn't finish
 
@@ -152,12 +181,12 @@ permissions:
 ```
 
 `pull-requests: write` is the only permission Steward needs for its
-comment: with it alone, the workflow's token creates, updates and deletes
-a pull request's comments. GitHub's REST documentation lists
-`issues: write` as enough too, but on a pull request it isn't: the token
-gets 403, "Resource not accessible by integration". This repository's CI
-checks all three, and that `pull-requests: read` can't post (see
-[Development](#development)).
+comments: with it alone, the workflow's token creates, updates and deletes
+a pull request's comments, review comments included. GitHub's REST
+documentation lists `issues: write` as enough too, but on a pull request
+it isn't: the token gets 403, "Resource not accessible by integration".
+This repository's CI checks all three, and that `pull-requests: read`
+can't post (see [Development](#development)).
 `contents: read` lets the job check out a private repository. Set both
 explicitly: new repositories give `GITHUB_TOKEN` read-only permissions by
 default.
@@ -274,7 +303,10 @@ input documented here.
   Action on `tests/unfinished`, Dangerfiles that crash, exit with 2, don't
   build, and post before exiting with 2, and checks what each leaves in the
   summary comment, and that the next run that reports updates the same
-  comment.
+  comment. Last, it runs the fixture's `OneReviewComment`, whose one
+  finding opts in, checks that its review comment is on the head commit
+  and the line its text names, and checks that a run of the fixture's own
+  checks, which don't opt in, deletes it.
 - **CI** (`.github/workflows/ci.yml`) lints the workflows and scripts with
   actionlint and ShellCheck, checks which `swift-version` values the
   setup script accepts, runs the fixture's tests and

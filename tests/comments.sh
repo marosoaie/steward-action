@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks what GITHUB_TOKEN may do with the pull request's issue comments,
-# for this repository's CI.
+# Checks what GITHUB_TOKEN may do with the pull request's comments, and
+# what Steward left there, for this repository's CI.
 #
 #   comments.sh probe allowed|forbidden
 #       Creates, updates and deletes a comment, and checks GitHub's answers:
@@ -24,6 +24,12 @@
 #       Checks that one summary comment is left, the one with this id, that
 #       it was written after <updated>, and that it says neither that
 #       Steward didn't finish nor what `touch` planted.
+#   comments.sh review-comment
+#       Checks that Steward left one review comment, that it's on COMMIT,
+#       and that it's at the line its text names, as the Dangerfile
+#       `OneReviewComment` posts it.
+#   comments.sh no-review-comments
+#       Checks that Steward left no review comment.
 #
 # Needs GITHUB_TOKEN, PULL_REQUEST, the variables Actions sets, and gh.
 set -euo pipefail
@@ -58,13 +64,19 @@ body() {
     jq -n --arg body "$1" '{body: $body}'
 }
 
-# Lists the summary comments in $list, oldest first, one JSON object a line,
-# from every page, as Steward reads them. A file, not a pipe into `head`,
-# which under pipefail can fail on SIGPIPE.
-summaries() {
-    GH_TOKEN=$GITHUB_TOKEN gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL_REQUEST/comments?per_page=100" \
-        --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | {id, body, updated_at}" \
+# Lists Steward's comments of a kind, `issues` for the summary or `pulls`
+# for review comments, in $list, oldest first, one JSON object a line, from
+# every page, as Steward reads them. A file, not a pipe into `head`, which
+# under pipefail can fail on SIGPIPE.
+stewards() {
+    GH_TOKEN=$GITHUB_TOKEN gh api --paginate "repos/$GITHUB_REPOSITORY/$1/$PULL_REQUEST/comments?per_page=100" \
+        --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
+            | {id, body, updated_at, path, line, commit_id}" \
         >"$list"
+}
+
+summaries() {
+    stewards issues
 }
 
 case $1 in
@@ -151,8 +163,25 @@ kept)
         fi
     done
     ;;
+review-comment)
+    stewards pulls
+    cat "$list"
+    expect "Steward's review comments" 1 "$(($(wc -l <"$list")))"
+    expect "The review comment's commit" "$COMMIT" "$(jq -r .commit_id <"$list")"
+    place=$(jq -r '"\(.path):\(.line)"' <"$list")
+    if [[ $(jq -r .body <"$list") != *"at $place."* ]]; then
+        echo "::error::The review comment at $place doesn't name that line."
+        exit 1
+    fi
+    ;;
+no-review-comments)
+    stewards pulls
+    cat "$list"
+    expect "Steward's review comments left" 0 "$(($(wc -l <"$list")))"
+    ;;
 *)
-    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear | touch | kept <id> <updated>" >&2
+    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear | touch \
+| kept <id> <updated> | review-comment | no-review-comments" >&2
     exit 2
     ;;
 esac
