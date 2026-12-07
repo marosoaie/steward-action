@@ -304,9 +304,9 @@ input documented here.
   build, and post before exiting with 2, and checks what each leaves in the
   summary comment, and that the next run that reports updates the same
   comment. Last, it runs the fixture's `OneReviewComment`, whose one
-  finding opts in, checks that its review comment is on the line its text
-  names, and checks that a run of the fixture's own checks, which don't
-  opt in, deletes it.
+  finding opts in, checks that its review comment is on the head commit
+  and the line its text names, and checks that a run of the fixture's own
+  checks, which don't opt in, deletes it.
 - **CI** (`.github/workflows/ci.yml`) lints the workflows and scripts with
   actionlint and ShellCheck, checks which `swift-version` values the
   setup script accepts, runs the fixture's tests and

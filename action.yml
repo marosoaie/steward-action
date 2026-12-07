@@ -1,5 +1,5 @@
 name: Steward
-description: Check a pull request with a Dangerfile package's Swift rules, and post the findings as one comment.
+description: Check a pull request with Swift rules, and post the findings as one comment, and as review comments where rules opt in.
 author: Mihai Arosoaie
 branding:
   icon: check-circle
