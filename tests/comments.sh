@@ -25,8 +25,9 @@
 #       it was written after <updated>, and that it says neither that
 #       Steward didn't finish nor what `touch` planted.
 #   comments.sh review-comment
-#       Checks that Steward left one review comment, and that it's at the
-#       line its text names, as the Dangerfile `OneReviewComment` posts it.
+#       Checks that Steward left one review comment, that it's on COMMIT,
+#       and that it's at the line its text names, as the Dangerfile
+#       `OneReviewComment` posts it.
 #   comments.sh no-review-comments
 #       Checks that Steward left no review comment.
 #
@@ -70,7 +71,7 @@ body() {
 stewards() {
     GH_TOKEN=$GITHUB_TOKEN gh api --paginate "repos/$GITHUB_REPOSITORY/$1/$PULL_REQUEST/comments?per_page=100" \
         --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
-            | {id, body, updated_at, path, line}" \
+            | {id, body, updated_at, path, line, commit_id}" \
         >"$list"
 }
 
@@ -166,6 +167,7 @@ review-comment)
     stewards pulls
     cat "$list"
     expect "Steward's review comments" 1 "$(($(wc -l <"$list")))"
+    expect "The review comment's commit" "$COMMIT" "$(jq -r .commit_id <"$list")"
     place=$(jq -r '"\(.path):\(.line)"' <"$list")
     if [[ $(jq -r .body <"$list") != *"at $place."* ]]; then
         echo "::error::The review comment at $place doesn't name that line."

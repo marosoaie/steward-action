@@ -2,9 +2,10 @@
 
 Runs a [Steward](https://github.com/marosoaie/swift-steward) Dangerfile on a
 pull request and posts what its rules find as one comment, kept up to date
-on every push. Steward is a pure-Swift Danger: the rules are Swift, in a
-`Dangerfile/` package beside your own, and there's no Node or separate
-binary. The [quickstart](https://github.com/marosoaie/swift-steward/blob/main/docs/quickstart.md)
+on every push, and as review comments on their lines where the rules opt
+in. Steward is a pure-Swift Danger: the rules are Swift, in a `Dangerfile/`
+package beside your own, and there's no Node or separate binary. The
+[quickstart](https://github.com/marosoaie/swift-steward/blob/main/docs/quickstart.md)
 sets up the package; this Action runs it.
 
 **Versions.** Pin an exact tag, as the usage below does, or a full commit
@@ -67,8 +68,8 @@ as the template has them, it needs no `with:`. The Action:
 | `package-path` | `Dangerfile` | The Dangerfile package's directory, relative to the repository's root |
 | `product` | `Dangerfile` | The package's executable product, which runs the rules |
 | `token` | `${{ github.token }}` | The token Steward posts with. Empty posts nothing, with a warning |
-| `summary-author` | Steward's, `github-actions[bot]` | The login the token posts as, whose summary comments Steward updates (`--summary-author`) |
-| `fail-on-post-error` | `false` | `true` fails the step when the summary can't be posted (`--fail-on-post-error`) |
+| `summary-author` | Steward's, `github-actions[bot]` | The login the token posts as, whose summary and review comments Steward updates (`--summary-author`) |
+| `fail-on-post-error` | `false` | `true` fails the step when the summary or the review comments can't be posted (`--fail-on-post-error`) |
 | `report-artifact` | `steward-report` | The name of the report's artifact; empty writes no report |
 | `swift-version` | runner's | On Linux, the Swift version to install with swiftly, such as `6.2` or `6.2.1`, unless the runner's Swift is that version already |
 
@@ -77,9 +78,9 @@ The output `report` is the report's path, empty when `report-artifact` is.
 **Another token.** With a personal access token or a GitHub App's
 installation token as `token`, set `summary-author` to the account it
 posts as (a user's login, or `<app-slug>[bot]` for an app). Steward only
-updates summaries that account wrote, so without it, it finds none and
-posts a new one on every run; the Action warns when `token` isn't the
-workflow's and `summary-author` is empty.
+updates the summaries and review comments that account wrote, so without
+it, it finds none and posts them again on every run; the Action warns
+when `token` isn't the workflow's and `summary-author` is empty.
 
 **The token is visible to the pull request's code.** The step that runs
 the Dangerfile, which is the pull request's code, gets `token` in its

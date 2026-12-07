@@ -207,7 +207,8 @@ jobs:
   # docs/danger.md, section 9). It posts, so it runs as the permission
   # checks do: with the label, on this repository's own pull requests, and
   # after them. `OneReviewComment` puts a message on the pull request's
-  # first added line.
+  # first added line, so a labelled pull request that adds no line, or
+  # whose first added line GitHub's diff doesn't show, fails this job.
   review-comments:
     needs: unfinished
     if: ${{ !cancelled() && contains(github.event.pull_request.labels.*.name, 'check-permissions') && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]' }}
@@ -218,6 +219,7 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
       PULL_REQUEST: ${{ github.event.pull_request.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Fails the step when the review comment can't be posted.
@@ -237,7 +239,7 @@ jobs:
         uses: ./
         continue-on-error: true
         with:
-          report-artifact: steward-report-review-comments
+          report-artifact: steward-report-review-comments-cleared
       - name: Check that Steward deleted the review comment
         if: ${{ !cancelled() }}
         run: tests/comments.sh no-review-comments

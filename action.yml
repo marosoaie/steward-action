@@ -16,19 +16,21 @@ inputs:
     default: Dangerfile
   token:
     description: >-
-      The token Steward posts the summary comment with. The workflow's own
-      by default. A personal access token or a GitHub App's token also
-      needs summary-author. Empty posts nothing.
+      The token Steward posts the summary and review comments with. The
+      workflow's own by default. A personal access token or a GitHub App's
+      token also needs summary-author. Empty posts nothing.
     default: ${{ github.token }}
   summary-author:
     description: >-
-      The login the token posts as, whose summary comments Steward updates.
-      Empty means the workflow token's account, github-actions[bot].
+      The login the token posts as, whose summary and review comments
+      Steward updates. Empty means the workflow token's account,
+      github-actions[bot].
     default: ''
   fail-on-post-error:
     description: >-
-      Whether a failure to post the summary fails the step. When false, it's
-      a warning, and the findings alone decide the step's outcome.
+      Whether a failure to post the summary or the review comments fails
+      the step. When false, it's a warning, and the findings alone decide
+      the step's outcome.
     default: 'false'
   report-artifact:
     description: >-
