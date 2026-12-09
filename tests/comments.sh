@@ -15,8 +15,9 @@
 #       Checks that the oldest summary comment holds each text, and, when
 #       ID is set, that its id is that. Writes its id and the time it was
 #       last written to GITHUB_OUTPUT, as `id` and `updated`.
-#   comments.sh clear
-#       Deletes every summary comment, so the next one is created.
+#   comments.sh clear [<id>]
+#       Deletes every summary comment, or with <id> every comment whose
+#       first line is the marker for <id>, so the next one is created.
 #   comments.sh touch
 #       Rewrites the oldest summary comment, or posts one, as Steward posting
 #       would; run by the Dangerfile tests/unfinished's STOP=touch.
@@ -31,8 +32,8 @@
 #   comments.sh no-review-comments
 #       Checks that Steward left no review comment.
 #   comments.sh keyed <id> <text>...
-#       Deletes every comment whose first line is the marker for <id>, then
-#       checks that there was one, and that it held each text.
+#       Checks that one comment's first line is the marker for <id>, and
+#       that it holds each text.
 #
 # Needs GITHUB_TOKEN, PULL_REQUEST, the variables Actions sets, and gh.
 set -euo pipefail
@@ -139,7 +140,7 @@ says)
     printf 'id=%s\nupdated=%s\n' "$id" "$updated" >>"$GITHUB_OUTPUT"
     ;;
 clear)
-    summaries
+    stewards issues "${2:+<!-- steward-summary:$2 -->}"
     while read -r id; do
         expect "Deleting the summary $id" 204 "$(api DELETE "issues/comments/$id")"
     done < <(jq -r .id <"$list")
@@ -200,10 +201,6 @@ keyed)
     shift 2
     stewards issues "$keyed"
     cat "$list"
-    # Deleted first, so that a failed check leaves none behind.
-    while read -r id; do
-        expect "Deleting the comment $id" 204 "$(api DELETE "issues/comments/$id")"
-    done < <(jq -r .id <"$list")
     expect "Comments with $keyed" 1 "$(($(wc -l <"$list")))"
     text=$(jq -r .body <"$list")
     for expected in "$@"; do
@@ -214,7 +211,7 @@ keyed)
     done
     ;;
 *)
-    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear | touch \
+    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear [<id>] | touch \
 | kept <id> <updated> | review-comment | no-review-comments | keyed <id> <text>..." >&2
     exit 2
     ;;

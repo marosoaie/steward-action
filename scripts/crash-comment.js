@@ -64,11 +64,11 @@ function markerFor (id) {
 // The text after the marker line, which only the id, the commit and the
 // run vary.
 function text (env) {
-  const id = env.ID ? ` for \`${env.ID}\`` : ''
+  const id = env.ID ? `\`${env.ID}\`: ` : ''
   const commit = env.HEAD.toLowerCase().slice(0, 7)
   const run = `${env.GITHUB_SERVER_URL.replace(/\/$/, '')}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
   const [why, ask = ''] = reason(env.BUILD, env.STATUS ?? '')
-  return `**Steward didn't finish**${id} on ${commit}: ${why}.
+  return `${id}**Steward didn't finish** on ${commit}: ${why}.
 
 This commit hasn't been checked. The [workflow run](${run}) has the log.
 ${ask}`

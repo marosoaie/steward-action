@@ -151,9 +151,9 @@ jobs:
           REPORT_ARTIFACT: ''
           FAIL_ON_POST_ERROR: 'false'
           SUMMARY_AUTHOR: ''
-      # The ids check-id.sh takes, and run.sh's use of one, on macOS too;
-      # then an id that can't be a marker stops the Action before the
-      # Dangerfile runs, so it leaves no report.
+      # tests/id.sh with macOS's bash too. Then an id check-id.sh refuses
+      # fails the Action's id step, before Swift is set up, so the run step
+      # never sets the report output.
       - run: tests/id.sh
       - id: bad-id
         uses: ./

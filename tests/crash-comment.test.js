@@ -147,7 +147,7 @@ test('with an id, only the comment whose first line is its own marker is its sum
   assert.equal(result, 'updated')
   assert.deepEqual(writes.map(call => [call.name, call.params.comment_id]), [['update', 7]])
   assert.ok(writes[0].params.body.startsWith(`${keyed}
-**Steward didn't finish** for \`lint\` on c0ffee0: the Dangerfile exited with status 2`), writes[0].params.body)
+\`lint\`: **Steward didn't finish** on c0ffee0: the Dangerfile exited with status 2`), writes[0].params.body)
 })
 
 test('with an id and no summary of its own, it posts one, and other runs\' comments don\'t count as newer', async () => {
@@ -161,7 +161,7 @@ test('with an id and no summary of its own, it posts one, and other runs\' comme
   const { result, writes } = await run({ ID: 'v1.2_x-Y' }, client)
   assert.equal(result, 'created')
   assert.ok(writes[0].params.body.startsWith(`<!-- steward-summary:v1.2_x-Y -->
-**Steward didn't finish** for \`v1.2_x-Y\` on c0ffee0: `), writes[0].params.body)
+\`v1.2_x-Y\`: **Steward didn't finish** on c0ffee0: `), writes[0].params.body)
 })
 
 test('without an id, a comment with an id is not its summary', async () => {

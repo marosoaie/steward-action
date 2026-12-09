@@ -191,7 +191,7 @@ jobs:
       # With an id, the Action replaces only the comment with that id's
       # marker, here none, so it posts one, and the summary above stays as
       # it is. `Stops` ignores the --id that run.sh passes it, and writes no
-      # report, so the default artifact, steward-report-keyed, isn't made.
+      # report, so no artifact is made.
       - id: keyed
         uses: ./
         continue-on-error: true
@@ -204,11 +204,35 @@ jobs:
       - name: Check that the id kept the comments apart
         run: |
           test "$OUTCOME" = failure
-          tests/comments.sh keyed keyed "**Steward didn't finish** for \`keyed\` on ${COMMIT:0:7}: the Dangerfile exited with status 2,"
+          tests/comments.sh keyed keyed "\`keyed\`: **Steward didn't finish** on ${COMMIT:0:7}: the Dangerfile exited with status 2,"
           tests/comments.sh says "Planted by a Dangerfile"
         env:
           OUTCOME: ${{ steps.keyed.outcome }}
           ID: ${{ steps.crashed.outputs.id }}
+      # Steward itself with the id replaces that comment, still the only one
+      # with its marker, and leaves the summary without an id alone; its
+      # report is uploaded as steward-report-keyed, the default name with an
+      # id. Fails when the pull request has failures, which this job doesn't
+      # check.
+      - id: steward-keyed
+        uses: ./
+        continue-on-error: true
+        with:
+          id: keyed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: steward-report-keyed
+          path: ${{ runner.temp }}/steward-report-keyed
+      - name: Check Steward's comment and report with the id
+        run: |
+          tests/comments.sh keyed keyed "\`keyed\`: **" "<sub>Steward"
+          tests/comments.sh says "Planted by a Dangerfile"
+          cmp "$REPORT" "$RUNNER_TEMP/steward-report-keyed/report.json"
+        env:
+          REPORT: ${{ steps.steward-keyed.outputs.report }}
+      - name: Delete the comments with the id
+        if: ${{ !cancelled() }}
+        run: tests/comments.sh clear keyed
 
       # Last whatever failed above, so the pull request keeps the real
       # summary. Fails when the pull request has failures, which this job

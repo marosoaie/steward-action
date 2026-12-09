@@ -37,8 +37,7 @@ inputs:
       Keeps this run's summary and review comments apart from other Steward
       runs' on the pull request: each job, workflow or matrix entry that
       posts to one needs its own. Empty, the default, or 1 to 64 characters
-      from A-Z, a-z, 0-9, '.', '_' and '-'. Needs a Steward release with
-      --id.
+      from A-Z, a-z, 0-9, '.', '_' and '-'. Needs Steward 0.6.0 or later.
     default: ''
   report-artifact:
     description: >-

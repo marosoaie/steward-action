@@ -116,15 +116,16 @@ static var rules: [Rule] {
 
 Only a finding on a line the pull request adds or rewrites gets one, at
 most 25 a run, normally in one review. Later runs edit and delete them
-as the findings change, and the summary comment and the annotations show
-every finding either way. The workflow needs nothing more:
+as the findings change. The summary comment shows every finding either
+way; from Steward 0.5.2 on, a finding with a review comment in place
+gets no annotation. The workflow needs nothing more:
 `pull-requests: write` covers review comments, and with another token,
 `summary-author` names the account whose review comments Steward keeps
 too. A pull request from a fork gets none, as it gets no summary comment.
 Steward's
-[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.5.1/docs/quickstart.md#2-write-the-rules)
+[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.6.0/docs/quickstart.md#2-write-the-rules)
 shows the opt-in, and its
-[design, section 9](https://github.com/marosoaie/swift-steward/blob/v0.5.1/docs/danger.md#9-review-comments-step-54)
+[design, section 9](https://github.com/marosoaie/swift-steward/blob/v0.6.0/docs/danger.md#9-review-comments-step-54)
 has the rest.
 
 ## When the Dangerfile doesn't finish
@@ -140,8 +141,8 @@ Action replaces it with this:
 >
 > This commit hasn't been checked. The [workflow run](#) has the log.
 
-With an `id`, the first line names it: "**Steward didn't finish** for
-`lint` on 4c95447: …".
+With an `id`, the first line starts with it, as Steward's own summary
+does: "`lint`: **Steward didn't finish** on 4c95447: …".
 
 The reason is one of:
 
@@ -233,12 +234,20 @@ before building anything when it isn't. With an id, the report's artifact
 is `steward-report-<id>` unless `report-artifact` names another, so the
 entries of a matrix don't replace each other's.
 
-It needs a Steward release with `--id`: an earlier Steward stops with an
-error about the unknown option, and the Action then replaces that id's
-summary with one saying Steward didn't finish. For a matrix, give each
-entry its id; an entry without an `id` key passes an empty one, so such
-entries share the plain marker and the `steward-report` artifact, and
-overwrite each other's:
+It needs Steward 0.6.0 or later: an earlier Steward stops with an error
+about the unknown option, and the Action then posts, or replaces, that
+id's summary with one saying Steward didn't finish. Each run posts its
+review comments in a review of its own, as the same account, and two
+reviews at once haven't been tried: if GitHub refuses a run's review,
+that run warns, or fails with `fail-on-post-error`, and posts those
+review comments on its next run. Steward's
+[quickstart](https://github.com/marosoaie/swift-steward/blob/v0.6.0/docs/quickstart.md#several-dangerfiles-on-one-pull-request)
+has the rest.
+
+For a matrix, give each entry its id, quoted when YAML would read it as
+a number: `'1.10'`, since `1.10` reaches the Action as `1.1`. An entry
+without an `id` key passes an empty one, so such entries share the plain
+marker and the `steward-report` artifact, and overwrite each other's:
 
 ```yaml
     strategy:
@@ -351,8 +360,10 @@ input documented here.
   Action on `tests/unfinished`, Dangerfiles that crash, exit with 2, don't
   build, and post before exiting with 2, and checks what each leaves in the
   summary comment, that a run with an `id` posts a comment of its own and
-  leaves the summary alone, and that the next run that reports updates the
-  same comment. Last, it runs the fixture's `OneReviewComment`, whose one
+  leaves the summary alone, that Steward with that `id` replaces that
+  comment and uploads its report as `steward-report-<id>`, and that the
+  next run without one that reports updates the summary. Last, it runs
+  the fixture's `OneReviewComment`, whose one
   finding opts in, checks that its review comment is on the head commit
   and the line its text names, and checks that a run of the fixture's own
   checks, which don't opt in, deletes it.
