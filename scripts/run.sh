@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs the Dangerfile package's product, already built, with the Action's
-# inputs as Steward's options; ID, checked by check-id.sh, only when it's
-# set. Unless REPORT_ARTIFACT is empty, writes `report`, the path of the
+# inputs as Steward's options; ID only when it's set. It checks ID with
+# check-id.sh again, though an earlier step of the Action did, and refuses
+# a REPORT_ARTIFACT with a line break, which would add lines to
+# GITHUB_OUTPUT.
+# Unless REPORT_ARTIFACT is empty, writes `report`, the path of the
 # report it asks Steward for, and `artifact`, the name it's uploaded as, to
 # GITHUB_OUTPUT first, so a failing run's report is still uploaded. The
 # path is new for every run, so a second run in the job never uploads the
@@ -13,6 +16,14 @@
 # for a signal, it prints an error asking for a crash to be reported, as
 # the summary comment does, so that runs that post none ask too.
 set -euo pipefail
+
+"$(dirname "$0")/check-id.sh"
+case $REPORT_ARTIFACT in
+*$'\n'* | *$'\r'*)
+    echo "::error title=Steward::report-artifact names an artifact, on one line."
+    exit 2
+    ;;
+esac
 
 arguments=()
 id=${ID:-}

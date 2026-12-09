@@ -272,7 +272,8 @@ test('a value that is not as expected stops it before any request', async t => {
     { ID: 'two words' },
     { ID: 'a'.repeat(65) },
     { ID: 'café' },
-    { ID: 'lint\n<!-- steward-summary -->' }
+    { ID: 'lint\n<!-- steward-summary -->' },
+    { ID: 'lint\n' }
   ]
   for (const overrides of cases) {
     await t.test(JSON.stringify(overrides), async () => {

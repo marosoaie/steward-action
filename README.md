@@ -233,10 +233,12 @@ before building anything when it isn't. With an id, the report's artifact
 is `steward-report-<id>` unless `report-artifact` names another, so the
 entries of a matrix don't replace each other's.
 
-It needs a Steward release with `--id`, the release after 0.5.2: an
-earlier Steward stops with an error about the unknown option, and the
-Action then replaces that id's summary with one saying Steward didn't
-finish. For a matrix, give each entry its id:
+It needs a Steward release with `--id`: an earlier Steward stops with an
+error about the unknown option, and the Action then replaces that id's
+summary with one saying Steward didn't finish. For a matrix, give each
+entry its id; an entry without an `id` key passes an empty one, so such
+entries share the plain marker and the `steward-report` artifact, and
+overwrite each other's:
 
 ```yaml
     strategy:
@@ -356,8 +358,9 @@ input documented here.
   checks, which don't opt in, deletes it.
 - **CI** (`.github/workflows/ci.yml`) lints the workflows and scripts with
   actionlint and ShellCheck, checks which `swift-version` values the
-  setup script accepts, which `id` values `scripts/check-id.sh` accepts
-  and what `scripts/run.sh` makes of one (`tests/id.sh`, on macOS too),
+  setup script accepts, which `id` values `scripts/check-id.sh` accepts,
+  what `scripts/run.sh` makes of one, and that it refuses a bad `id` or a
+  `report-artifact` with a line break (`tests/id.sh`, on macOS too),
   runs the fixture's tests and
   `scripts/crash-comment.js`'s (`node --test tests/*.test.js`), and runs
   the Action in a `swift:6.2` container, on macOS, with Swift 6.2 from

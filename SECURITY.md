@@ -11,7 +11,8 @@ anything the workflow didn't ask for.
   must be a version or a snapshot's name, starting with a letter or a
   digit, so it can't reach swiftly as an option, and `id` 1 to 64
   characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, so it can't end
-  the comments' hidden first line or start another.
+  the comments' hidden first line or start another. `report-artifact` must
+  be on one line, since its name goes to the step's outputs.
 - **What it runs is pinned.** Every action it uses is pinned to a full
   commit SHA, so a moved tag can't change it.
 - **What it installs is verified.** It checks swiftly's download against

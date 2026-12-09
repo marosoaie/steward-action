@@ -38,7 +38,7 @@ inputs:
       runs' on the pull request: each job, workflow or matrix entry that
       posts to one needs its own. Empty, the default, or 1 to 64 characters
       from A-Z, a-z, 0-9, '.', '_' and '-'. Needs a Steward release with
-      --id, the release after 0.5.2.
+      --id.
     default: ''
   report-artifact:
     description: >-
