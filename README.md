@@ -228,11 +228,11 @@ them may go without. A run with an id marks its comments with
 `<!-- steward-summary:<id> -->` and touches only the comments whose first
 line is that, and a run without one only those with the plain
 `<!-- steward-summary -->`, so giving an existing job an id leaves its old
-summary behind, for you to delete. An id is 1 to 64 characters from
-`A-Z`, `a-z`, `0-9`, `.`, `_` and `-`; the Action stops with an error
-before building anything when it isn't. With an id, the report's artifact
-is `steward-report-<id>` unless `report-artifact` names another, so the
-entries of a matrix don't replace each other's.
+summary and review comments behind, for you to delete. An id is 1 to 64
+characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`; the Action stops
+with an error before building anything when it isn't. With an id, the
+report's artifact is `steward-report-<id>` unless `report-artifact` names
+another, so the entries of a matrix don't replace each other's.
 
 It needs Steward 0.6.0 or later: an earlier Steward stops with an error
 about the unknown option, and the Action then posts, or replaces, that

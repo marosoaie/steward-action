@@ -69,13 +69,14 @@ body() {
 }
 
 # Lists Steward's comments of a kind, `issues` for the summary or `pulls`
-# for review comments, with the marker $2 or, without it, the one with no
-# id, in $list, oldest first, one JSON object a line, from every page, as
-# Steward reads them. A file, not a pipe into `head`, which under pipefail
-# can fail on SIGPIPE.
+# for review comments, whose first line, less a CR, is the marker $2 or,
+# without it, the one with no id, in $list, oldest first, one JSON object a
+# line, from every page, as Steward reads them. A file, not a pipe into
+# `head`, which under pipefail can fail on SIGPIPE.
 stewards() {
     GH_TOKEN=$GITHUB_TOKEN gh api --paginate "repos/$GITHUB_REPOSITORY/$1/$PULL_REQUEST/comments?per_page=100" \
-        --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${2:-$marker}\")))
+        --jq ".[] | select(.user.login == \"github-actions[bot]\"
+            and (.body | split(\"\n\")[0] | rtrimstr(\"\r\")) == \"${2:-$marker}\")
             | {id, body, updated_at, path, line, commit_id}" \
         >"$list"
 }
