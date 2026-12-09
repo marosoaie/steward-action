@@ -151,9 +151,9 @@ jobs:
           REPORT_ARTIFACT: ''
           FAIL_ON_POST_ERROR: 'false'
           SUMMARY_AUTHOR: ''
-      # tests/id.sh with macOS's bash too. Then an id check-id.sh refuses
-      # fails the Action's id step, before Swift is set up, so the run step
-      # never sets the report output.
+      # tests/id.sh with macOS's bash too. Then the Action with an id
+      # check-id.sh refuses fails, and the run step never sets the report
+      # output, so the Dangerfile didn't run.
       - run: tests/id.sh
       - id: bad-id
         uses: ./

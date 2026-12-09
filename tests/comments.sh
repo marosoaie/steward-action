@@ -32,8 +32,9 @@
 #   comments.sh no-review-comments
 #       Checks that Steward left no review comment.
 #   comments.sh keyed <id> <text>...
-#       Checks that one comment's first line is the marker for <id>, and
-#       that it holds each text.
+#       Checks that one comment's first line is the marker for <id>, that
+#       it holds each text, and, when KEYED is set, that its id is that.
+#       Writes its id to GITHUB_OUTPUT as `keyed`.
 #
 # Needs GITHUB_TOKEN, PULL_REQUEST, the variables Actions sets, and gh.
 set -euo pipefail
@@ -210,6 +211,9 @@ keyed)
             exit 1
         fi
     done
+    id=$(jq -r .id <"$list")
+    expect "The comment's id" "${KEYED:-$id}" "$id"
+    echo "keyed=$id" >>"$GITHUB_OUTPUT"
     ;;
 *)
     echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear [<id>] | touch \

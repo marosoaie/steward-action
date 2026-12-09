@@ -208,6 +208,7 @@ jobs:
           product: Stops
           id: keyed
       - name: Check that the id kept the comments apart
+        id: kept-apart
         run: |
           test "$OUTCOME" = failure
           tests/comments.sh keyed keyed "\`keyed\`: **Steward didn't finish** on ${COMMIT:0:7}: the Dangerfile exited with status 2,"
@@ -229,6 +230,8 @@ jobs:
         run: |
           tests/comments.sh keyed keyed "\`keyed\`: **" "<sub>Steward"
           tests/comments.sh says "Planted by a Dangerfile"
+        env:
+          KEYED: ${{ steps.kept-apart.outputs.keyed }}
       - name: Delete the comments with the id
         if: ${{ !cancelled() }}
         run: tests/comments.sh clear keyed
@@ -252,6 +255,8 @@ jobs:
       # doesn't wait for (its issue 505), so this asks the API a few times.
       - name: Check the report's artifact with the id
         if: ${{ !cancelled() }}
+        # With pipefail, so that a failed unzip fails the step itself.
+        shell: bash
         run: |
           for attempt in 1 2 3 4 5 6; do
             id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=steward-report-keyed" \
