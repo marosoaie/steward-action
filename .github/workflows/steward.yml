@@ -188,6 +188,28 @@ jobs:
           OUTCOME: ${{ steps.touched.outcome }}
           ID: ${{ steps.crashed.outputs.id }}
 
+      # With an id, the Action replaces only the comment with that id's
+      # marker, here none, so it posts one, and the summary above stays as
+      # it is. `Stops` ignores the --id that run.sh passes it, and writes no
+      # report, so the default artifact, steward-report-keyed, isn't made.
+      - id: keyed
+        uses: ./
+        continue-on-error: true
+        env:
+          STOP: '2'
+        with:
+          package-path: tests/unfinished
+          product: Stops
+          id: keyed
+      - name: Check that the id kept the comments apart
+        run: |
+          test "$OUTCOME" = failure
+          tests/comments.sh keyed keyed "**Steward didn't finish** for \`keyed\` on ${COMMIT:0:7}: the Dangerfile exited with status 2,"
+          tests/comments.sh says "Planted by a Dangerfile"
+        env:
+          OUTCOME: ${{ steps.keyed.outcome }}
+          ID: ${{ steps.crashed.outputs.id }}
+
       # Last whatever failed above, so the pull request keeps the real
       # summary. Fails when the pull request has failures, which this job
       # doesn't check.

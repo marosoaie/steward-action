@@ -9,7 +9,9 @@ anything the workflow didn't ask for.
 - **Inputs are data, never script.** They reach the Action's scripts
   through `env:`, never expanded into a `run:` script. `swift-version`
   must be a version or a snapshot's name, starting with a letter or a
-  digit, so it can't reach swiftly as an option.
+  digit, so it can't reach swiftly as an option, and `id` 1 to 64
+  characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`, so it can't end
+  the comments' hidden first line or start another.
 - **What it runs is pinned.** Every action it uses is pinned to a full
   commit SHA, so a moved tag can't change it.
 - **What it installs is verified.** It checks swiftly's download against
@@ -19,11 +21,12 @@ anything the workflow didn't ask for.
   gets `token` in its environment, and so does the one that replaces the
   summary comment when the Dangerfile didn't finish. That one runs after
   the Dangerfile, as the report's upload does, with the same token, so a
-  pull request gains nothing from it. Its comment is fixed text, and
-  only two things from the pull request go into it: the head commit's
-  SHA, checked to be one, and the Dangerfile's exit status, used only
-  when it's all digits and written as a number, with the name of the
-  signal it stands for, from node's own table, when it stands for one.
+  pull request gains nothing from it. Its comment is fixed text, with the
+  `id` when there is one, and only two things from the pull request go
+  into it: the head commit's SHA, checked to be one, and the Dangerfile's
+  exit status, used only when it's all digits and written as a number,
+  with the name of the signal it stands for, from node's own table, when
+  it stands for one.
 
 ## What the Action doesn't protect against
 

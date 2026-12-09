@@ -6,31 +6,32 @@
 //
 // It finds the comment as Steward does: the oldest one by SUMMARY_AUTHOR
 // (github-actions[bot] when that's empty) whose first line is the marker,
-// through every page, and keeps the marker so the next run updates the same
-// comment. It writes nothing when the pull request's head is no longer
+// `<!-- steward-summary -->`, or `<!-- steward-summary:<id> -->` with an
+// ID, through every page, and keeps the marker so the next run updates the
+// same comment. It writes nothing when the pull request's head is no longer
 // HEAD, since a newer run will post, nor when a summary comment was written
 // since the Dangerfile started, since Steward may have posted and then
 // exited with 2. A failure is a warning. Nothing from the pull request goes
 // into the text but HEAD, checked to be a SHA, and STATUS, used only when
 // it's all digits and written as a number, with the name of the signal it
-// stands for, from node's own table, when it stands for one.
+// stands for, from node's own table, when it stands for one. The ID, from
+// the workflow, is checked as check-id.sh checks it.
 //
 // Reads PULL_REQUEST, HEAD, BUILD (the build step's outcome), STATUS (the
 // Dangerfile's exit status, empty when it didn't run), STARTED (when it
-// started, in seconds since the epoch, empty when it didn't) and
-// SUMMARY_AUTHOR, and Actions' GITHUB_SERVER_URL, GITHUB_REPOSITORY and
-// GITHUB_RUN_ID.
+// started, in seconds since the epoch, empty when it didn't),
+// SUMMARY_AUTHOR and ID, and Actions' GITHUB_SERVER_URL, GITHUB_REPOSITORY
+// and GITHUB_RUN_ID.
 'use strict'
 
 const os = require('node:os')
-
-const marker = '<!-- steward-summary -->'
 
 // Each value that reaches the API or the text, and what it has to match.
 const formats = {
   PULL_REQUEST: /^[1-9][0-9]*$/,
   HEAD: /^([0-9a-f]{40}|[0-9a-f]{64})$/i,
   STARTED: /^([0-9]+)?$/,
+  ID: /^([A-Za-z0-9._-]{1,64})?$/,
   GITHUB_SERVER_URL: /^https?:\/\/[^\s()<>[\]]+$/,
   GITHUB_REPOSITORY: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
   GITHUB_RUN_ID: /^[0-9]+$/
@@ -55,20 +56,28 @@ function reason (build, status) {
   return [`the Dangerfile exited with status ${code}`]
 }
 
-// The text after the marker line, which only the commit and the run vary.
+// The first line of a summary comment.
+function markerFor (id) {
+  return id ? `<!-- steward-summary:${id} -->` : '<!-- steward-summary -->'
+}
+
+// The text after the marker line, which only the id, the commit and the
+// run vary.
 function text (env) {
+  const id = env.ID ? ` for \`${env.ID}\`` : ''
   const commit = env.HEAD.toLowerCase().slice(0, 7)
   const run = `${env.GITHUB_SERVER_URL.replace(/\/$/, '')}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
   const [why, ask = ''] = reason(env.BUILD, env.STATUS ?? '')
-  return `**Steward didn't finish** on ${commit}: ${why}.
+  return `**Steward didn't finish**${id} on ${commit}: ${why}.
 
 This commit hasn't been checked. The [workflow run](${run}) has the log.
 ${ask}`
 }
 
-// Whether `comment` is a summary comment by `author`: Steward compares the
-// first line without a CR, as GitHub's web editor saves CRLF line endings.
-function isSummary (comment, author) {
+// Whether `comment` is the summary comment with `marker` by `author`:
+// Steward compares the first line without a CR, as GitHub's web editor
+// saves CRLF line endings.
+function isSummary (comment, marker, author) {
   const firstLine = (comment.body ?? '').split('\n', 1)[0].replace(/\r$/, '')
   return firstLine === marker && (comment.user?.login ?? '').toLowerCase() === author.toLowerCase()
 }
@@ -93,10 +102,11 @@ module.exports = async ({ github, core, env = process.env, now = Date.now }) => 
   const [owner, repo] = env.GITHUB_REPOSITORY.split('/')
   const number = Number(env.PULL_REQUEST)
   const author = env.SUMMARY_AUTHOR || 'github-actions[bot]'
-  const body = `${marker}\n${text(env)}`
+  const first = markerFor(env.ID)
+  const body = `${first}\n${text(env)}`
   try {
     const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 })
-    const summaries = comments.filter(comment => isSummary(comment, author))
+    const summaries = comments.filter(comment => isSummary(comment, first, author))
     const pull = await github.rest.pulls.get({ owner, repo, pull_number: number })
     if (pull.data.head.sha.toLowerCase() !== env.HEAD.toLowerCase()) {
       core.info(`The pull request's head is ${pull.data.head.sha} now, not ${env.HEAD}, so the run for the newer commit posts the summary.`)

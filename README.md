@@ -70,7 +70,8 @@ as the template has them, it needs no `with:`. The Action:
 | `token` | `${{ github.token }}` | The token Steward posts with. Empty posts nothing, with a warning |
 | `summary-author` | Steward's, `github-actions[bot]` | The login the token posts as, whose summary and review comments Steward updates (`--summary-author`) |
 | `fail-on-post-error` | `false` | `true` fails the step when the summary or the review comments can't be posted (`--fail-on-post-error`) |
-| `report-artifact` | `steward-report` | The name of the report's artifact; empty writes no report |
+| `id` | none | Keeps this run's summary and review comments apart from other Steward runs' on the pull request (`--id`); see [Several Steward jobs](#several-steward-jobs) |
+| `report-artifact` | `steward-report` | The name of the report's artifact, `steward-report-<id>` by default with an `id`; empty writes no report |
 | `swift-version` | runner's | On Linux, the Swift version to install with swiftly, such as `6.2` or `6.2.1`, unless the runner's Swift is that version already |
 
 The output `report` is the report's path, empty when `report-artifact` is.
@@ -139,6 +140,9 @@ Action replaces it with this:
 >
 > This commit hasn't been checked. The [workflow run](#) has the log.
 
+With an `id`, the first line names it: "**Steward didn't finish** for
+`lint` on 4c95447: …".
+
 The reason is one of:
 
 - the Dangerfile didn't build
@@ -157,8 +161,9 @@ For any status from 129 up, the run's log has an error asking the same,
 so a run that posts no comment asks too.
 
 It finds the comment as Steward does, by `summary-author` and the hidden
-first line, and keeps that line, so the next run that reports updates the
-same comment. With no summary comment yet, it posts one. It writes
+first line, which names the `id` when there is one, and keeps that line,
+so the next run that reports updates the same comment. With no summary
+comment yet, it posts one. It writes
 nothing when:
 
 - the job was cancelled, or `token` is empty. A job that reaches its
@@ -210,8 +215,45 @@ request at the same time can leave a duplicate summary, or none until the
 next run; without the group, that's unsupported. The group's name starts
 with the workflow's, because the names are shared by every workflow in the
 repository. For the same reason, several Dangerfiles, workflows, jobs or
-matrix entries posting to one pull request are unsupported: they'd
+matrix entries posting to one pull request need an `id` each (see
+[Several Steward jobs](#several-steward-jobs)); without one, they'd
 overwrite each other's summary.
+
+## Several Steward jobs
+
+Each job, workflow or matrix entry that runs Steward on a pull request
+needs its own `id` to keep its own summary and review comments; one of
+them may go without. A run with an id marks its comments with
+`<!-- steward-summary:<id> -->` and touches only the comments whose first
+line is that, and a run without one only those with the plain
+`<!-- steward-summary -->`, so giving an existing job an id leaves its old
+summary behind, for you to delete. An id is 1 to 64 characters from
+`A-Z`, `a-z`, `0-9`, `.`, `_` and `-`; the Action stops with an error
+before building anything when it isn't. With an id, the report's artifact
+is `steward-report-<id>` unless `report-artifact` names another, so the
+entries of a matrix don't replace each other's.
+
+It needs a Steward release with `--id`, the release after 0.5.2: an
+earlier Steward stops with an error about the unknown option, and the
+Action then replaces that id's summary with one saying Steward didn't
+finish. For a matrix, give each entry its id:
+
+```yaml
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: app, package-path: Dangerfile }
+          - { id: tools, package-path: Tools/Dangerfile }
+```
+
+and pass it to the Action's step:
+
+```yaml
+        with:
+          package-path: ${{ matrix.package-path }}
+          id: ${{ matrix.id }}
+```
 
 ## Events
 
@@ -306,22 +348,26 @@ input documented here.
   alone and `pull-requests: read` can't create one. Then it runs the
   Action on `tests/unfinished`, Dangerfiles that crash, exit with 2, don't
   build, and post before exiting with 2, and checks what each leaves in the
-  summary comment, and that the next run that reports updates the same
-  comment. Last, it runs the fixture's `OneReviewComment`, whose one
+  summary comment, that a run with an `id` posts a comment of its own and
+  leaves the summary alone, and that the next run that reports updates the
+  same comment. Last, it runs the fixture's `OneReviewComment`, whose one
   finding opts in, checks that its review comment is on the head commit
   and the line its text names, and checks that a run of the fixture's own
   checks, which don't opt in, deletes it.
 - **CI** (`.github/workflows/ci.yml`) lints the workflows and scripts with
   actionlint and ShellCheck, checks which `swift-version` values the
-  setup script accepts, runs the fixture's tests and
+  setup script accepts, which `id` values `scripts/check-id.sh` accepts
+  and what `scripts/run.sh` makes of one (`tests/id.sh`, on macOS too),
+  runs the fixture's tests and
   `scripts/crash-comment.js`'s (`node --test tests/*.test.js`), and runs
   the Action in a `swift:6.2` container, on macOS, with Swift 6.2 from
   swiftly, and with a token that can't post, with and without
   `fail-on-post-error`. In the container, on macOS and with that token, it
   also runs a Dangerfile that crashes and checks that the step fails; on
   macOS, it then runs `scripts/run.sh` itself and checks that it asks for
-  a report after a crash and not after a 2; in the container and with that
-  token, it runs the script that replaces the comment directly and checks
+  a report after a crash and not after a 2, and that an invalid `id`
+  stops the Action before the Dangerfile runs; in the container and with
+  that token, it runs the script that replaces the comment directly and checks
   that it only warns, and, with that token, that for a head that moved on
   it writes nothing.
 
