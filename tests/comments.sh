@@ -15,8 +15,9 @@
 #       Checks that the oldest summary comment holds each text, and, when
 #       ID is set, that its id is that. Writes its id and the time it was
 #       last written to GITHUB_OUTPUT, as `id` and `updated`.
-#   comments.sh clear
-#       Deletes every summary comment, so the next one is created.
+#   comments.sh clear [<id>]
+#       Deletes every summary comment, or with <id> every comment whose
+#       first line is the marker for <id>, so the next one is created.
 #   comments.sh touch
 #       Rewrites the oldest summary comment, or posts one, as Steward posting
 #       would; run by the Dangerfile tests/unfinished's STOP=touch.
@@ -30,6 +31,10 @@
 #       Dangerfile `OneReviewComment` posts it.
 #   comments.sh no-review-comments
 #       Checks that Steward left no review comment.
+#   comments.sh keyed <id> <text>...
+#       Checks that one comment's first line is the marker for <id>, that
+#       it holds each text, and, when KEYED is set, that its id is that.
+#       Writes its id to GITHUB_OUTPUT as `keyed`.
 #
 # Needs GITHUB_TOKEN, PULL_REQUEST, the variables Actions sets, and gh.
 set -euo pipefail
@@ -65,12 +70,14 @@ body() {
 }
 
 # Lists Steward's comments of a kind, `issues` for the summary or `pulls`
-# for review comments, in $list, oldest first, one JSON object a line, from
-# every page, as Steward reads them. A file, not a pipe into `head`, which
-# under pipefail can fail on SIGPIPE.
+# for review comments, whose first line, less a CR, is the marker $2 or,
+# without it, the one with no id, in $list, oldest first, one JSON object a
+# line, from every page, as Steward reads them. A file, not a pipe into
+# `head`, which under pipefail can fail on SIGPIPE.
 stewards() {
     GH_TOKEN=$GITHUB_TOKEN gh api --paginate "repos/$GITHUB_REPOSITORY/$1/$PULL_REQUEST/comments?per_page=100" \
-        --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))
+        --jq ".[] | select(.user.login == \"github-actions[bot]\"
+            and (.body | split(\"\n\")[0] | rtrimstr(\"\r\")) == \"${2:-$marker}\")
             | {id, body, updated_at, path, line, commit_id}" \
         >"$list"
 }
@@ -135,7 +142,7 @@ says)
     printf 'id=%s\nupdated=%s\n' "$id" "$updated" >>"$GITHUB_OUTPUT"
     ;;
 clear)
-    summaries
+    stewards issues "${2:+<!-- steward-summary:$2 -->}"
     while read -r id; do
         expect "Deleting the summary $id" 204 "$(api DELETE "issues/comments/$id")"
     done < <(jq -r .id <"$list")
@@ -191,9 +198,26 @@ no-review-comments)
     cat "$list"
     expect "Steward's review comments left" 0 "$(($(wc -l <"$list")))"
     ;;
+keyed)
+    keyed="<!-- steward-summary:$2 -->"
+    shift 2
+    stewards issues "$keyed"
+    cat "$list"
+    expect "Comments with $keyed" 1 "$(($(wc -l <"$list")))"
+    text=$(jq -r .body <"$list")
+    for expected in "$@"; do
+        if [[ $text != *"$expected"* ]]; then
+            echo "::error::The comment with $keyed doesn't say \"$expected\"."
+            exit 1
+        fi
+    done
+    id=$(jq -r .id <"$list")
+    expect "The comment's id" "${KEYED:-$id}" "$id"
+    echo "keyed=$id" >>"$GITHUB_OUTPUT"
+    ;;
 *)
-    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear | touch \
-| kept <id> <updated> | review-comment | no-review-comments" >&2
+    echo "Usage: comments.sh probe allowed|forbidden | plant | gone <id> | says <text>... | clear [<id>] | touch \
+| kept <id> <updated> | review-comment | no-review-comments | keyed <id> <text>..." >&2
     exit 2
     ;;
 esac

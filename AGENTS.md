@@ -60,6 +60,8 @@ binaries or Git LFS, and the maintainer choosing versions.
 actionlint                       # the workflows, and `uses: ./` inputs against action.yml
 shellcheck scripts/*.sh tests/*.sh
 tests/swift-version.sh           # the swift-version values setup-swift.sh accepts
+tests/id.sh                      # the ids check-id.sh accepts, and what run.sh makes of one
+node --test tests/*.test.js      # crash-comment.js against a fake GitHub client
 swift test --package-path Dangerfile
 ```
 

@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Runs the Dangerfile package's product, already built, with the Action's
-# inputs as Steward's options. Unless REPORT_ARTIFACT is empty, writes
-# `report`, the path of the report it asks Steward for, to GITHUB_OUTPUT
-# first, so a failing run's report is still uploaded. The path is new for
-# every run, so a second run in the job never uploads the first one's.
+# inputs as Steward's options; ID only when it's set. It checks ID with
+# check-id.sh again, though an earlier step of the Action did, and refuses
+# a REPORT_ARTIFACT with a line break, which would add lines to
+# GITHUB_OUTPUT.
+# Unless REPORT_ARTIFACT is empty, writes `report`, the path of the
+# report it asks Steward for, and `artifact`, the name it's uploaded as, to
+# GITHUB_OUTPUT first, so a failing run's report is still uploaded. The
+# path is new for every run, so a second run in the job never uploads the
+# first one's. With an ID, the default name, steward-report, becomes
+# steward-report-<id>, so the jobs of a matrix don't replace each other's.
 # Then writes `started`, the time it starts the product in seconds since
 # the epoch, and once it's done, `status`, its exit status, which tells a
 # run that reported (0 or 1) from one that ended first. From 129 up, as
@@ -11,11 +17,27 @@
 # the summary comment does, so that runs that post none ask too.
 set -euo pipefail
 
+"$(dirname "$0")/check-id.sh"
+case $REPORT_ARTIFACT in
+*$'\n'* | *$'\r'*)
+    echo "::error title=Steward::report-artifact names an artifact, on one line."
+    exit 2
+    ;;
+esac
+
 arguments=()
+id=${ID:-}
 if [ -n "$REPORT_ARTIFACT" ]; then
     report=$(mktemp -d "${RUNNER_TEMP:?}/steward.XXXXXX")/report.json
-    echo "report=$report" >>"$GITHUB_OUTPUT"
+    artifact=$REPORT_ARTIFACT
+    if [ -n "$id" ] && [ "$artifact" = steward-report ]; then
+        artifact=steward-report-$id
+    fi
+    printf 'report=%s\nartifact=%s\n' "$report" "$artifact" >>"$GITHUB_OUTPUT"
     arguments+=("--report=$report")
+fi
+if [ -n "$id" ]; then
+    arguments+=("--id=$id")
 fi
 case "$FAIL_ON_POST_ERROR" in
 true) arguments+=(--fail-on-post-error) ;;

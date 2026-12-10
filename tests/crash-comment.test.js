@@ -129,6 +129,58 @@ test('it updates the oldest summary comment by the summary author, through every
   assert.equal(client.calls[0].params.per_page, 100)
 })
 
+test('with an id, only the comment whose first line is its own marker is its summary', async () => {
+  const keyed = '<!-- steward-summary:lint -->'
+  const client = fake({
+    comments: [
+      comment(1),
+      comment(2, { body: '<!-- steward-summary:build -->\nAnother job\'s' }),
+      comment(3, { body: '<!-- steward-summary:lin -->\nA prefix of the id' }),
+      comment(4, { body: '<!-- steward-summary:lint-2 -->\nThe id as a prefix' }),
+      comment(5, { body: `${keyed}x\nNot the marker line` }),
+      comment(6, { login: 'someone', body: `${keyed}\nNot Steward's` }),
+      comment(7, { body: `${keyed}\r\nEdited on the web, so CRLF` }),
+      comment(8, { body: `${keyed}\nA newer one` })
+    ]
+  })
+  const { result, writes } = await run({ ID: 'lint' }, client)
+  assert.equal(result, 'updated')
+  assert.deepEqual(writes.map(call => [call.name, call.params.comment_id]), [['update', 7]])
+  assert.ok(writes[0].params.body.startsWith(`${keyed}
+\`lint\`: **Steward didn't finish** on c0ffee0: the Dangerfile exited with status 2`), writes[0].params.body)
+})
+
+test('with an id and no summary of its own, it posts one, and other runs\' comments don\'t count as newer', async () => {
+  // Both were written after the Dangerfile started at 12:00:00.
+  const client = fake({
+    comments: [
+      comment(1, { updated: '2026-11-18T12:00:05Z' }),
+      comment(2, { body: '<!-- steward-summary:build -->\nAnother job\'s', updated: '2026-11-18T12:00:05Z' })
+    ]
+  })
+  const { result, writes } = await run({ ID: 'v1.2_x-Y' }, client)
+  assert.equal(result, 'created')
+  assert.ok(writes[0].params.body.startsWith(`<!-- steward-summary:v1.2_x-Y -->
+\`v1.2_x-Y\`: **Steward didn't finish** on c0ffee0: `), writes[0].params.body)
+})
+
+test('without an id, a comment with an id is not its summary', async () => {
+  const keyed = comment(1, { body: '<!-- steward-summary:lint -->\nA job with an id' })
+  const { result, writes } = await run({}, fake({ comments: [keyed, comment(2)] }))
+  assert.equal(result, 'updated')
+  assert.deepEqual(writes.map(call => call.params.comment_id), [2])
+  const alone = await run({ ID: '' }, fake({ comments: [keyed] }))
+  assert.equal(alone.result, 'created')
+  assert.ok(alone.writes[0].params.body.startsWith(`${marker}\n**Steward didn't finish** on c0ffee0: `))
+})
+
+test('an id of 64 characters is accepted', async () => {
+  const id = 'a'.repeat(64)
+  const { result, writes } = await run({ ID: id }, fake())
+  assert.equal(result, 'created')
+  assert.ok(writes[0].params.body.startsWith(`<!-- steward-summary:${id} -->\n`))
+})
+
 test('summary-author picks whose comments count, ignoring case', async () => {
   const client = fake({ comments: [comment(1), comment(2, { login: 'Steward-App[bot]' })] })
   const { writes } = await run({ SUMMARY_AUTHOR: 'steward-app[bot]' }, client)
@@ -215,7 +267,13 @@ test('a value that is not as expected stops it before any request', async t => {
     { STARTED: '2026-11-18T12:00:00Z' },
     { GITHUB_SERVER_URL: 'https://github.com) [x](https://example.com' },
     { GITHUB_REPOSITORY: 'o/r/x' },
-    { GITHUB_RUN_ID: '123abc' }
+    { GITHUB_RUN_ID: '123abc' },
+    { ID: '-->' },
+    { ID: 'two words' },
+    { ID: 'a'.repeat(65) },
+    { ID: 'café' },
+    { ID: 'lint\n<!-- steward-summary -->' },
+    { ID: 'lint\n' }
   ]
   for (const overrides of cases) {
     await t.test(JSON.stringify(overrides), async () => {
