@@ -110,6 +110,27 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # tests/id.sh with macOS's bash too. Then, before anything here is
+      # built, the Action with an id check-id.sh refuses: it fails before
+      # the build, so the Dangerfile has no .build, and the run step never
+      # sets the report output.
+      - run: tests/id.sh
+      - id: bad-id
+        uses: ./
+        continue-on-error: true
+        with:
+          token: ''
+          id: two words
+          report-artifact: steward-report-macos-bad-id
+      - name: Check that the id stopped the Action before the build
+        run: |
+          echo "outcome: $OUTCOME (expected failure); report: \"$REPORT\" (expected none); build: $(ls -d Dangerfile/.build 2>/dev/null || echo none) (expected none)"
+          test "$OUTCOME" = failure
+          test -z "$REPORT"
+          test ! -e Dangerfile/.build
+        env:
+          OUTCOME: ${{ steps.bad-id.outcome }}
+          REPORT: ${{ steps.bad-id.outputs.report }}
       - uses: ./
         with:
           token: ''
@@ -151,25 +172,6 @@ jobs:
           REPORT_ARTIFACT: ''
           FAIL_ON_POST_ERROR: 'false'
           SUMMARY_AUTHOR: ''
-      # tests/id.sh with macOS's bash too. Then the Action with an id
-      # check-id.sh refuses fails, and the run step never sets the report
-      # output, so the Dangerfile didn't run.
-      - run: tests/id.sh
-      - id: bad-id
-        uses: ./
-        continue-on-error: true
-        with:
-          token: ''
-          id: two words
-          report-artifact: steward-report-macos-bad-id
-      - name: Check that the id stopped the Action
-        run: |
-          echo "outcome: $OUTCOME (expected failure); report: \"$REPORT\" (expected none)"
-          test "$OUTCOME" = failure
-          test -z "$REPORT"
-        env:
-          OUTCOME: ${{ steps.bad-id.outcome }}
-          REPORT: ${{ steps.bad-id.outputs.report }}
 
   swiftly:
     # swift.org builds Swift 6.2 for Ubuntu 24.04 but not for ubuntu-latest's 26.04.

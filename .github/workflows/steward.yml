@@ -250,11 +250,12 @@ jobs:
           ID: ${{ steps.crashed.outputs.id }}
           UPDATED: ${{ steps.planted.outputs.updated }}
 
-      # Last, so that it can't hide the checks above. GitHub can take a
-      # moment to find an artifact just uploaded, which download-artifact
-      # doesn't wait for (its issue 505), so this asks the API a few times.
+      # Last, so that it can't hide the checks above, and only when the run
+      # with the id ran. GitHub can take a moment to find an artifact just
+      # uploaded, which download-artifact doesn't wait for (its issue 505),
+      # so this asks the API a few times.
       - name: Check the report's artifact with the id
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.steward-keyed.outcome != 'skipped' }}
         # With pipefail, so that a failed unzip fails the step itself.
         shell: bash
         run: |

@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: marosoaie/steward-action@v0.2.1
+      - uses: marosoaie/steward-action@v0.3.0
 ```
 
 With the package at `Dangerfile/` and its executable called `Dangerfile`,
@@ -170,6 +170,9 @@ nothing when:
 - the job was cancelled, or `token` is empty. A job that reaches its
   `timeout-minutes` counts as cancelled too, so its comment stays as it
   was until the next run;
+- the `id` is one the Action refuses: it stops with an error before it
+  builds anything, and leaves every summary comment as it was, with a
+  warning;
 - the pull request's head has moved on: the newer commit's run posts;
 - a summary comment was written since the Dangerfile started, as when
   Steward posted and then exited with 2. The start is taken on the
@@ -329,7 +332,7 @@ steps:
   - name: Build
     shell: bash
     run: swift build 2>&1 | tee build.log
-  - uses: marosoaie/steward-action@v0.2.1
+  - uses: marosoaie/steward-action@v0.3.0
     if: ${{ !cancelled() }}
 ```
 
