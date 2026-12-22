@@ -235,7 +235,8 @@ summary and review comments behind, for you to delete. An id is 1 to 64
 characters from `A-Z`, `a-z`, `0-9`, `.`, `_` and `-`; the Action stops
 with an error before building anything when it isn't. With an id, the
 report's artifact is `steward-report-<id>` unless `report-artifact` names
-another, so the entries of a matrix don't replace each other's.
+one other than `steward-report`, so the entries of a matrix don't replace
+each other's.
 
 It needs Steward 0.6.0 or later: an earlier Steward stops with an error
 about the unknown option, and the Action then posts, or replaces, that
@@ -274,8 +275,10 @@ and pass it to the Action's step:
 `pull_request` with the default activity types (`opened`, `synchronize`,
 `reopened`) and two more: `edited`, so rules about the title and
 description run again when those change, and `ready_for_review`, for rules
-that treat drafts differently. Steward refuses every other activity type
-and event, `push` and `pull_request_target` included.
+that treat drafts differently. From Steward 0.6.1 on, Steward also runs
+on `stacked`, as on `synchronize`; GitHub sends it when a pull request
+joins a stack. Steward refuses every other activity type and event,
+`push` and `pull_request_target` included.
 
 ## History
 
@@ -382,11 +385,13 @@ input documented here.
   `fail-on-post-error`. In the container, on macOS and with that token, it
   also runs a Dangerfile that crashes and checks that the step fails; on
   macOS, it then runs `scripts/run.sh` itself and checks that it asks for
-  a report after a crash and not after a 2, and that an invalid `id`
-  stops the Action before the Dangerfile runs; in the container and with
+  a report after a crash and not after a 2; in the container and with
   that token, it runs the script that replaces the comment directly and checks
   that it only warns, and, with that token, that for a head that moved on
-  it writes nothing.
+  it writes nothing. On macOS, before anything is built, it also runs the
+  Action with an invalid `id` and checks that `scripts/check-id.sh`'s step
+  stopped it before the build: no report, and no `Dangerfile/.build`.
+  `scripts/run.sh` checks the id again, as `tests/id.sh` shows.
 
 [AGENTS.md](AGENTS.md) has the conventions, and [SECURITY.md](SECURITY.md)
 what the Action guarantees and how to report a vulnerability.
