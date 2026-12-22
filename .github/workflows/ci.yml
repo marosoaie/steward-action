@@ -113,7 +113,10 @@ jobs:
       # tests/id.sh with macOS's bash too. Then, before anything here is
       # built, the Action with an id check-id.sh refuses: it fails before
       # the build, so the Dangerfile has no .build, and the run step never
-      # sets the report output.
+      # sets the report output. The other steps before the build don't read
+      # the id, and the Action's next run passes them, so it was the id's
+      # check that stopped this one: a composite action's caller can't see
+      # which of its steps failed.
       - run: tests/id.sh
       - id: bad-id
         uses: ./
