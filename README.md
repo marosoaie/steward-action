@@ -275,10 +275,10 @@ and pass it to the Action's step:
 `pull_request` with the default activity types (`opened`, `synchronize`,
 `reopened`) and two more: `edited`, so rules about the title and
 description run again when those change, and `ready_for_review`, for rules
-that treat drafts differently. From Steward 0.6.1 on, it also runs on
-`stacked`, which GitHub sends when a pull request joins a stack, as it
-does on `synchronize`. Steward refuses every other activity type and
-event, `push` and `pull_request_target` included.
+that treat drafts differently. From Steward 0.6.1 on, Steward also runs
+on `stacked`, as on `synchronize`; GitHub sends it when a pull request
+joins a stack. Steward refuses every other activity type and event,
+`push` and `pull_request_target` included.
 
 ## History
 
@@ -390,9 +390,8 @@ input documented here.
   that it only warns, and, with that token, that for a head that moved on
   it writes nothing. On macOS, before anything is built, it also runs the
   Action with an invalid `id` and checks that `scripts/check-id.sh`'s step
-  stopped it before Swift was set up: no report, and no
-  `Dangerfile/.build`. `scripts/run.sh` checks the id again, as
-  `tests/id.sh` shows.
+  stopped it before the build: no report, and no `Dangerfile/.build`.
+  `scripts/run.sh` checks the id again, as `tests/id.sh` shows.
 
 [AGENTS.md](AGENTS.md) has the conventions, and [SECURITY.md](SECURITY.md)
 what the Action guarantees and how to report a vulnerability.
