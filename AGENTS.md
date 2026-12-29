@@ -78,8 +78,6 @@ once published; their versions are independent of swift-steward's. The
 maintainer drives version numbers and releases; never tag or release
 unprompted. Under 0.x a minor release may break, so workflows pin an
 exact tag such as `@v0.1.1`, or a SHA.
-The README's two pins name the latest release's tag. A release moves them
-to its own tag, in a pull request merged before it's tagged, so each
 tag's README names that tag.
 
 A release is made by the Release workflow
