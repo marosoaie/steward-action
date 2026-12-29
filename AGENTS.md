@@ -77,7 +77,9 @@ Releases are tagged `vX.Y.Z`, starting at `v0.1.0`, and are immutable
 once published; their versions are independent of swift-steward's. The
 maintainer drives version numbers and releases; never tag or release
 unprompted. Under 0.x a minor release may break, so workflows pin an
-exact tag such as `@v0.1.1`, or a SHA.
+exact tag such as `@v0.1.1`, or a SHA. A moving major tag would promise
+compatible inputs and defaults across releases. Under 0.x, even minor
+releases can break that promise.
 The README's two pins name the latest release's tag. A release moves them
 to its own tag, in a pull request merged before it's tagged, so each
 tag's README names that tag.
